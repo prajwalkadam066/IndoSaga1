@@ -1,0 +1,301 @@
+# IndoSaga .htaccess for cybaemtech.net/IndoSaga/
+
+# This file handles routing for the IndoSaga furniture application
+
+ 
+
+# Enable URL rewriting
+
+RewriteEngine On
+
+ 
+
+# Set base directory for this application (subdirectory deployment)
+
+RewriteBase /IndoSaga/
+
+ 
+
+# Security headers
+
+<IfModule mod_headers.c>
+
+    Header always set X-Content-Type-Options nosniff
+
+    Header always set X-Frame-Options DENY
+
+    Header always set X-XSS-Protection "1; mode=block"
+
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
+   
+
+    # CORS headers for API requests
+
+    Header always set Access-Control-Allow-Origin "*"
+
+    Header always set Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS"
+
+    Header always set Access-Control-Allow-Headers "Content-Type, Authorization"
+
+</IfModule>
+
+ 
+
+# Security: Block access to sensitive files and directories
+
+<Files "composer.json">
+
+    Require all denied
+
+</Files>
+
+ 
+
+<Files "composer.lock">
+
+    Require all denied
+
+</Files>
+
+ 
+
+<Files "package.json">
+
+    Require all denied
+
+</Files>
+
+ 
+
+<Files "tsconfig.json">
+
+    Require all denied
+
+</Files>
+
+ 
+
+<Files "vite.config.ts">
+
+    Require all denied
+
+</Files>
+
+ 
+
+<Files "tailwind.config.ts">
+
+    Require all denied
+
+</Files>
+
+ 
+
+<Files "postcss.config.js">
+
+    Require all denied
+
+</Files>
+
+ 
+
+<Files "replit.md">
+
+    Require all denied
+
+</Files>
+
+ 
+
+# Block access to source directories and zip files
+
+RedirectMatch 404 ^/IndoSaga/(server|scripts|client/src|vendor)/.*$
+
+RedirectMatch 404 ^/IndoSaga/.*\.zip$
+
+ 
+
+# Block access to configuration and sensitive files
+
+<FilesMatch "\.(env|ini|log|sh|sql)$">
+
+    Require all denied
+
+</FilesMatch>
+
+ 
+
+# Block access to storage logs directory
+
+RedirectMatch 404 ^/IndoSaga/api/storage/logs/.*$
+
+ 
+
+# Set proper MIME types for common file extensions
+
+<IfModule mod_mime.c>
+
+    AddType application/javascript .js
+
+    AddType text/css .css
+
+    AddType application/json .json
+
+    AddType image/svg+xml .svg
+
+    AddType font/woff .woff
+
+    AddType font/woff2 .woff2
+
+    AddType font/ttf .ttf
+
+    AddType application/vnd.ms-fontobject .eot
+
+</IfModule>
+
+ 
+
+# Enable compression for better performance
+
+<IfModule mod_deflate.c>
+
+    AddOutputFilterByType DEFLATE text/plain
+
+    AddOutputFilterByType DEFLATE text/html
+
+    AddOutputFilterByType DEFLATE text/xml
+
+    AddOutputFilterByType DEFLATE text/css
+
+    AddOutputFilterByType DEFLATE application/xml
+
+    AddOutputFilterByType DEFLATE application/xhtml+xml
+
+    AddOutputFilterByType DEFLATE application/rss+xml
+
+    AddOutputFilterByType DEFLATE application/javascript
+
+    AddOutputFilterByType DEFLATE application/x-javascript
+
+    AddOutputFilterByType DEFLATE application/json
+
+</IfModule>
+
+ 
+
+# Set cache headers for static assets
+
+<IfModule mod_expires.c>
+
+    ExpiresActive On
+
+    ExpiresByType image/jpg "access plus 1 month"
+
+    ExpiresByType image/jpeg "access plus 1 month"
+
+    ExpiresByType image/gif "access plus 1 month"
+
+    ExpiresByType image/png "access plus 1 month"
+
+    ExpiresByType image/webp "access plus 1 month"
+
+    ExpiresByType image/svg+xml "access plus 1 month"
+
+    ExpiresByType text/css "access plus 1 month"
+
+    ExpiresByType application/pdf "access plus 1 month"
+
+    ExpiresByType application/javascript "access plus 1 month"
+
+    ExpiresByType application/x-javascript "access plus 1 month"
+
+    ExpiresByType font/woff "access plus 1 year"
+
+    ExpiresByType font/woff2 "access plus 1 year"
+
+    ExpiresByType font/ttf "access plus 1 year"
+
+    ExpiresByType application/vnd.ms-fontobject "access plus 1 year"
+
+</IfModule>
+
+ 
+
+# Handle preflight OPTIONS requests for CORS
+
+RewriteCond %{REQUEST_METHOD} OPTIONS
+
+RewriteRule ^api/ - [R=200,L]
+
+ 
+
+# Main routing rules
+
+# Skip rewriting for existing files and directories
+
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+
+RewriteCond %{REQUEST_FILENAME} -d
+
+RewriteRule ^ - [L]
+
+ 
+
+# Handle API routes - route through main index.php which handles API routing
+
+RewriteRule ^api/(.*)$ index.php [QSA,L]
+
+ 
+
+# Handle static files from dist directory (built React app)
+
+RewriteCond %{REQUEST_URI} ^/IndoSaga/dist/(.*)$
+
+RewriteCond %{DOCUMENT_ROOT}/IndoSaga/dist/%1 -f
+
+RewriteRule ^dist/(.*)$ dist/$1 [L]
+
+ 
+
+# Handle uploaded files from attached_assets
+
+RewriteCond %{REQUEST_URI} ^/IndoSaga/attached_assets/(.*)$
+
+RewriteCond %{DOCUMENT_ROOT}/IndoSaga/attached_assets/%1 -f
+
+RewriteRule ^attached_assets/(.*)$ attached_assets/$1 [L]
+
+ 
+
+# Handle uploaded files from api/storage/uploads
+
+RewriteCond %{REQUEST_URI} ^/IndoSaga/api/storage/uploads/(.*)$
+
+RewriteCond %{DOCUMENT_ROOT}/IndoSaga/api/storage/uploads/%1 -f
+
+RewriteRule ^api/storage/uploads/(.*)$ api/storage/uploads/$1 [L]
+
+ 
+
+# Handle public assets
+
+RewriteCond %{REQUEST_URI} ^/IndoSaga/public/(.*)$
+
+RewriteCond %{DOCUMENT_ROOT}/IndoSaga/public/%1 -f
+
+RewriteRule ^public/(.*)$ public/$1 [L]
+
+ 
+
+# For all other requests (SPA routing), send to main index.php
+
+RewriteRule ^ index.php [QSA,L]
+
+ 
+
+# Custom error pages (optional)
+
+ErrorDocument 404 /IndoSaga/index.php
+
+ErrorDocument 500 /IndoSaga/index.php
